@@ -1,0 +1,19 @@
+name: General LLM Evaluation Rubric
+criteria:
+  - key: correctness
+    description: Factual and logical correctness
+    scale_min: 1
+    scale_max: 5
+    weight: 2.0
+
+  - key: clarity
+    description: Clear and well-structured explanation
+    scale_min: 1
+    scale_max: 5
+    weight: 1.0
+
+  - key: instruction_following
+    description: Follows the given instructions precisely
+    scale_min: 1
+    scale_max: 5
+    weight: 1.5

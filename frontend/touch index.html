@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>LLM Judge</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      padding: 30px;
+      max-width: 900px;
+      margin: auto;
+    }
+
+    h1 { margin-bottom: 25px; }
+    label { font-weight: bold; }
+
+    textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0 20px 0;
+      font-size: 14px;
+      resize: vertical;
+    }
+
+    button {
+      padding: 12px 25px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-right: 10px;
+    }
+
+    button:disabled {
+      background: #aaa;
+      cursor: not-allowed;
+    }
+
+    .result {
+      background: #fff;
+      padding: 20px;
+      margin-top: 30px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .final-score {
+      font-size: 32px;
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+
+    .scores {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+
+    .score-card {
+      background: #f0f0f0;
+      padding: 12px 18px;
+      border-radius: 6px;
+      min-width: 140px;
+      text-align: center;
+    }
+
+    .score-card span {
+      display: block;
+      font-size: 24px;
+      font-weight: bold;
+      margin-top: 5px;
+    }
+
+    .justification {
+      margin-top: 10px;
+      font-style: italic;
+    }
+
+    .pairwise-box {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 2px dashed #ccc;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>LLM Judge</h1>
+
+  <!-- ================= POINTWISE ================= -->
+
+  <label>Task Prompt</label>
+  <textarea id="prompt" rows="4">Explain data leakage in machine learning.
+Give:
+1) a clear definition
+2) one real-world example
+3) how to prevent it</textarea>
+
+  <label>Model Answer (A)</label>
+  <textarea id="answer" rows="6"></textarea>
+
+  <button id="judgeBtn" onclick="judge()">Judge (Pointwise)</button>
+
+  <div class="result" id="pointwiseResult">
+    <div class="final-score" id="finalScore"></div>
+    <div class="scores" id="scores"></div>
+    <div class="justification" id="justification"></div>
+  </div>
+
+  <!-- ================= PAIRWISE ================= -->
+
+  <div class="pairwise-box">
+    <h2>Pairwise Comparison</h2>
+
+    <label>Model Answer (B)</label>
+    <textarea id="answerB" rows="6"></textarea>
+
+    <button id="pairwiseBtn" onclick="judgePairwise()">Judge Pairwise</button>
+
+    <div class="result" id="pairwiseResult"></div>
+  </div>
+
+  <script>
+    async function judge() {
+      const button = document.getElementById("judgeBtn");
+      const resultBox = document.getElementById("pointwiseResult");
+
+      button.disabled = true;
+      button.innerText = "Judging...";
+      resultBox.style.display = "none";
+
+      const payload = {
+        task: {
+          task_id: "t1",
+          task_type: "qa",
+          prompt: document.getElementById("prompt").value
+        },
+        output: {
+          task_id: "t1",
+          model_id: "Model_A",
+          answer: document.getElementById("answer").value
+        }
+      };
+
+      try {
+        const res = await fetch("http://127.0.0.1:8000/judge/pointwise", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        document.getElementById("finalScore").innerText =
+          `Final Score: ${data.final_score}`;
+
+        const scoresDiv = document.getElementById("scores");
+        scoresDiv.innerHTML = "";
+
+        for (const key in data.scores) {
+          scoresDiv.innerHTML += `
+            <div class="score-card">
+              ${key}
+              <span>${data.scores[key]}</span>
+            </div>
+          `;
+        }
+
+        document.getElementById("justification").innerText =
+          data.justification;
+
+        resultBox.style.display = "block";
+
+      } catch (err) {
+        alert("Error while judging (pointwise).");
+      }
+
+      button.disabled = false;
+      button.innerText = "Judge (Pointwise)";
+    }
+
+    async function judgePairwise() {
+      const button = document.getElementById("pairwiseBtn");
+      const resultBox = document.getElementById("pairwiseResult");
+
+      button.disabled = true;
+      button.innerText = "Judging Pairwise...";
+      resultBox.style.display = "none";
+
+      const payload = {
+        task: {
+          task_id: "t1",
+          task_type: "qa",
+          prompt: document.getElementById("prompt").value
+        },
+        output_a: {
+          task_id: "t1",
+          model_id: "Model_A",
+          answer: document.getElementById("answer").value
+        },
+        output_b: {
+          task_id: "t1",
+          model_id: "Model_B",
+          answer: document.getElementById("answerB").value
+        }
+      };
+
+      try {
+        const res = await fetch("http://127.0.0.1:8000/judge/pairwise", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        resultBox.innerHTML = `
+          <h3>Pairwise Result</h3>
+          <p><strong>Winner:</strong> ${data.winner_model_id}</p>
+          <p><strong>Loser:</strong> ${data.loser_model_id}</p>
+          <p><strong>Reason:</strong> ${data.reason}</p>
+        `;
+
+        resultBox.style.display = "block";
+
+      } catch (err) {
+        alert("Error while judging (pairwise).");
+      }
+
+      button.disabled = false;
+      button.innerText = "Judge Pairwise";
+    }
+  </script>
+
+</body>
+</html>

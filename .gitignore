@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+
+# Virtual env
+.venv/
+venv/
+env/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+*.env
+
+# Data / outputs (adjust if you want to keep sample files)
+data/
+outputs/
+results/
+temp/
+
+# Frontend deps (if any later)
+node_modules/
+dist/
+build/
